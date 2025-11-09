@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int        @id @default(autoincrement())
+  name      String
+  email     String     @unique
+  password  String
+  userBookings   Booking[] @relation("UserBookings")
+  driverBookings Booking[] @relation("DriverBookings")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt   // ✅ already fine
+}
+
+
+model Vehicle {
+  id          Int        @id @default(autoincrement())
+  name        String
+  model       String?     // ✅ make this optional temporarily
+    type        String?   // ✅ Add this field
+  capacity    Float
+    pricePerKm  Float      // ✅ Add this field
+
+  status      String      @default("available")
+
+  bookings    Booking[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+
+model Booking {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  vehicleId   Int
+  driverId    Int?
+  pickup      String
+  destination String
+  distanceKm  Float
+  loadWeight  Float
+  bookingDate DateTime
+  cost        Float
+  totalCost   Float
+  status      String   @default("pending") // pending | approved | in_transit | completed | cancelled
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User    @relation("UserBookings", fields: [userId], references: [id])
+  driver  User?   @relation("DriverBookings", fields: [driverId], references: [id])
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+
+  Payment Payment[]
+}
+model Payment {
+  id           Int       @id @default(autoincrement())
+  bookingId    Int
+  amount       Float
+  method       String    // "mpesa" or "stripe"
+  status       String    @default("pending")
+  transactionId String?  
+  createdAt    DateTime  @default(now())
+
+  booking      Booking   @relation(fields: [bookingId], references: [id])
+}
